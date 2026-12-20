@@ -1,0 +1,76 @@
+# hatchling: PEP 621 metadata in this one file, no setup.py or MANIFEST, and
+# the wheel ships py.typed without extra configuration.
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "normapi"
+version = "0.14.0"
+description = "Validate, generate and read German and French e-invoices (XRechnung UBL/CII, ZUGFeRD/Factur-X PDF) against the official rule sets via the NormAPI service."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Dmytro Yalanskyi" }]
+keywords = [
+  "xrechnung",
+  "zugferd",
+  "factur-x",
+  "en16931",
+  "e-rechnung",
+  "e-invoice",
+  "invoice",
+  "validation",
+  "kosit",
+  "multi-tenant",
+  "peppol",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Office/Business :: Financial :: Accounting",
+  "Typing :: Typed",
+]
+dependencies = ["httpx>=0.25"]
+
+[project.urls]
+Homepage = "https://normapi.com/en/docs"
+Documentation = "https://normapi.com/en/docs"
+Repository = "https://github.com/normapi-com/normapi-python"
+
+[tool.hatch.build.targets.wheel]
+packages = ["normapi"]
+
+[tool.hatch.build.targets.sdist]
+include = ["normapi", "tests", "README.md", "LICENSE", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.mypy]
+strict = true
+files = ["normapi", "tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# Optional/List/Dict stay: the shapes are TypedDicts, and `typing.get_type_hints`
+# on one must still work on Python 3.9, where `X | None` cannot be evaluated.
+ignore = ["UP006", "UP007", "UP035", "UP045"]
+
+[tool.ruff.lint.per-file-ignores]
+# The test data keeps the typographic characters of the TypeScript tests it is ported from.
+"tests/*" = ["RUF001", "RUF012"]
