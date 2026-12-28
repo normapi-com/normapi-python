@@ -13,6 +13,7 @@ import httpx
 
 from ._core import DEFAULT_BASE_URL, DEFAULT_TIMEOUT, Document, Timeout
 from ._types import (
+    CheckReport,
     GeneratedInvoice,
     GeneratedInvoicePdf,
     InvoiceInput,
@@ -27,7 +28,14 @@ from ._types import (
 )
 from .client import NormAPI
 
-__all__ = ["explain_rule", "generate_invoice", "generate_invoice_pdf", "parse", "validate"]
+__all__ = [
+    "explain_rule",
+    "generate_invoice",
+    "generate_invoice_pdf",
+    "parse",
+    "validate",
+    "validate_report",
+]
 
 
 def validate(
@@ -35,6 +43,7 @@ def validate(
     *,
     document_name: Optional[str] = None,
     rules: Optional[Literal["france", "peppol"]] = None,
+    pdf: Optional[Literal["check"]] = None,
     api_key: Optional[str] = None,
     base_url: str = DEFAULT_BASE_URL,
     language: Optional[Language] = None,
@@ -51,7 +60,32 @@ def validate(
         timeout=timeout,
         http_client=http_client,
     ) as client:
-        return client.validate(document, document_name=document_name, rules=rules)
+        return client.validate(document, document_name=document_name, rules=rules, pdf=pdf)
+
+
+def validate_report(
+    document: Document,
+    *,
+    document_name: Optional[str] = None,
+    rules: Optional[Literal["france", "peppol"]] = None,
+    pdf: Optional[Literal["check"]] = None,
+    api_key: Optional[str] = None,
+    base_url: str = DEFAULT_BASE_URL,
+    language: Optional[Language] = None,
+    customer: Optional[str] = None,
+    timeout: Timeout = DEFAULT_TIMEOUT,
+    http_client: Optional[httpx.Client] = None,
+) -> CheckReport:
+    """One-shot ``NormAPI.validate_report`` against the public service."""
+    with NormAPI(
+        api_key=api_key,
+        base_url=base_url,
+        language=language,
+        customer=customer,
+        timeout=timeout,
+        http_client=http_client,
+    ) as client:
+        return client.validate_report(document, document_name=document_name, rules=rules, pdf=pdf)
 
 
 def parse(

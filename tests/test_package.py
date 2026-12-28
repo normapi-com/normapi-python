@@ -20,7 +20,7 @@ def test_the_version_is_the_one_in_pyproject() -> None:
     )
 
     assert declared is not None
-    assert normapi.__version__ == declared.group(1) == "0.14.0"
+    assert normapi.__version__ == declared.group(1) == "0.15.0"
 
 
 def test_the_pypi_page_links_the_source_repository() -> None:
@@ -147,7 +147,10 @@ def test_the_typed_dicts_are_the_ones_of_the_typescript_client() -> None:
         "findingCodes",
     }
     assert "nextRelease" in _types.GeneratedInvoice.__required_keys__
-    assert _types.Finding.__optional_keys__ == {"rule"}
+    assert _types.Finding.__optional_keys__ == {"rule", "inThisInvoice"}
+    assert _types.Explanation.__required_keys__ == {"meaning", "cause", "fix", "url"}
+    assert _types.Explanation.__optional_keys__ == {"problem", "correction"}
+    assert _types.CheckReport.__required_keys__ == {"pdf", "acceptable", "rulesetVersion"}
     assert "fields" in _types.RefusedFinding.__required_keys__
     assert _types.SingleTaxablePersonInput.__required_keys__ == {
         "memberId",

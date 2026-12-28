@@ -48,6 +48,20 @@ CASES: List[Case] = [
         [json_response({**VALIDATION, "rules": "france", "notChecked": ["siren-status"]})],
         lambda c: c.validate(b"%PDF", rules="france", customer="t-9"),
     ),
+    (
+        "validate_report",
+        [
+            document_response(
+                b"%PDF\xff",
+                headers={
+                    "Content-Type": "application/pdf",
+                    "X-Normapi-Acceptable": "false",
+                    "X-Normapi-Ruleset": "v1",
+                },
+            )
+        ],
+        lambda c: c.validate_report("<I/>", document_name="ä.xml", language="fr", pdf="check"),
+    ),
     ("parse", [json_response(PARSE)], lambda c: c.parse("<I/>", validate=True)),
     ("explain_rule", [json_response(RULE)], lambda c: c.explain_rule(" br-de-15 ")),
     (
@@ -209,6 +223,7 @@ def test_both_have_the_same_public_methods() -> None:
     assert sync == {
         "explain_rule",
         "validate",
+        "validate_report",
         "parse",
         "generate_invoice",
         "generate_invoice_pdf",

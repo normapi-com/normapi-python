@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "normapi"
-version = "0.14.0"
+version = "0.15.0"
 description = "Validate, generate and read German and French e-invoices (XRechnung UBL/CII, ZUGFeRD/Factur-X PDF) against the official rule sets via the NormAPI service."
 readme = "README.md"
 license = "MIT"

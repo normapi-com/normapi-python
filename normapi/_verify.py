@@ -164,7 +164,14 @@ def parse_explanation(value: object) -> Optional[Explanation]:
         or not is_https_url(url)
     ):
         raise _Invalid
-    return {"meaning": meaning, "cause": cause, "fix": fix, "url": url}
+    explanation: Explanation = {"meaning": meaning, "cause": cause, "fix": fix, "url": url}
+    problem = value.get("problem")
+    if isinstance(problem, str):
+        explanation["problem"] = problem
+    correction = value.get("correction")
+    if isinstance(correction, str):
+        explanation["correction"] = correction
+    return explanation
 
 
 def parse_finding(value: object) -> Finding:
@@ -202,6 +209,10 @@ def parse_finding(value: object) -> Finding:
     )
     if rule is not None:
         finding["rule"] = rule
+    # Words beside the finding, never part of it: anything but text is left out.
+    in_this_invoice = value.get("inThisInvoice")
+    if isinstance(in_this_invoice, str):
+        finding["inThisInvoice"] = in_this_invoice
     return finding
 
 

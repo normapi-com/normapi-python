@@ -20,6 +20,7 @@ from ._core import (
     Timeout,
 )
 from ._types import (
+    CheckReport,
     CustomerAllowance,
     CustomerMonth,
     CustomerPage,
@@ -146,6 +147,7 @@ class AsyncNormAPI:
         *,
         document_name: Optional[str] = None,
         rules: Optional[Literal["france", "peppol"]] = None,
+        pdf: Optional[Literal["check"]] = None,
         customer: CustomerArg = UNSET,
         timeout: CallTimeout = UNSET,
     ) -> ValidationResult:
@@ -170,13 +172,65 @@ class AsyncNormAPI:
                 saying so, and no verdict. Left out, the rules the document
                 declares judge it: the German ones, or OpenPeppol's for Peppol
                 BIS. The service refuses any other word with a 400.
+            pdf: ``"check"`` also examines a ZUGFeRD PDF as a file: PDF/A-3 and
+                its XMP metadata. What it breaks comes back as warnings of the
+                origins ``PDFA`` and ``NORMAPI``. Under ``rules="france"`` a PDF
+                is always examined.
             customer: The customer this call is for, overriding the client's
                 ``customer``; ``None`` sends none.
         """
         request = self._core.validate_request(
-            document, document_name=document_name, rules=rules, customer=customer, timeout=timeout
+            document,
+            document_name=document_name,
+            rules=rules,
+            pdf=pdf,
+            customer=customer,
+            timeout=timeout,
         )
         return self._core.read_validate(await self._send(request))
+
+    async def validate_report(
+        self,
+        document: Document,
+        *,
+        document_name: Optional[str] = None,
+        rules: Optional[Literal["france", "peppol"]] = None,
+        pdf: Optional[Literal["check"]] = None,
+        language: Optional[Language] = None,
+        customer: CustomerArg = UNSET,
+        timeout: CallTimeout = UNSET,
+    ) -> CheckReport:
+        """Validate one invoice document and get the result as a PDF for its sender.
+
+        The report says which invoice it is, what is wrong and what a correct
+        invoice says, in plain words, then the fix, the official rule text and
+        the location of each point for the sender's software. In German, English
+        or French.
+
+        The same check as ``validate``, with the same documents and errors. Free
+        and never counted. The service makes the report in memory and does not
+        store it.
+
+        Args:
+            document_name: The file's name, printed in the report. Any script:
+                it is sent percent-encoded.
+            rules: As for ``validate``.
+            pdf: As for ``validate``.
+            language: The language of the report, for whoever will read it. The
+                client's ``language`` when absent, and English without either.
+            customer: The customer this call is for, overriding the client's
+                ``customer``; ``None`` sends none.
+        """
+        request = self._core.validate_report_request(
+            document,
+            document_name=document_name,
+            rules=rules,
+            pdf=pdf,
+            language=language,
+            customer=customer,
+            timeout=timeout,
+        )
+        return self._core.read_validate_report(await self._send(request))
 
     async def parse(
         self,

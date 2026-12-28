@@ -35,6 +35,7 @@ else:
         print(f"{finding['severity']} {finding['code']}: {finding['text']}")
         explanation = finding["explanation"]
         if explanation is not None:
+            print(f"  {explanation.get('problem', explanation['meaning'])}")
             print(f"  fix: {explanation['fix']}")
 ```
 
@@ -61,6 +62,32 @@ import normapi
 
 result = normapi.validate(Path("invoice.xml").read_bytes(), language="de")
 ```
+
+Add `pdf="check"` to have the PDF itself examined as well (PDF/A-3 and its XMP
+metadata); what it breaks comes back as warnings.
+
+### A report for whoever issued the invoice: `validate_report`
+
+Only the sender can correct an invoice. `validate_report` runs the same check
+and returns a PDF to send them: which invoice it is, what is wrong and what a
+correct invoice says, in plain words, then a part for their software with the
+fix, the official rule text and the location of each point.
+
+```python
+report = client.validate_report(
+    Path("invoice.xml").read_bytes(),
+    document_name="invoice.xml",  # printed in the report
+    language="en",  # or "de", "fr": the language of whoever reads it
+)
+
+if report["acceptable"] is False:
+    Path("check-report.pdf").write_bytes(report["pdf"])
+```
+
+`acceptable` is `None` when no rules judged the document. The report is free
+and never counted, takes `rules`, `pdf` and `customer` like `validate`, and is
+made in memory and not stored. It holds the invoice's number, names and amounts,
+so treat it like the invoice itself.
 
 ### French invoices: `rules="france"`
 
@@ -634,9 +661,13 @@ for row in client.customers(month="2026-10"):
 - `text` is the rule set's own wording. `explanation` says the same in plain
   language — `meaning`, `cause`, `fix`, and a `url` to where the rule is
   explained — in German, English or French
-  (`language="de"`, `"en"` or `"fr"`, English by default). Every business rule is
-  explained; `explanation` is `None` only on schema findings, and on the PDF/A
-  and NormAPI findings described next.
+  (`language="de"`, `"en"` or `"fr"`, English by default). Every finding is
+  explained, those of the XML schema and of the PDF check included. For a reader
+  who has never seen a rule code it also has `problem`, what is wrong in one
+  sentence, and `correction`, what a correct invoice says.
+- `inThisInvoice` is what this very invoice says: "This invoice says EUR 999.99;
+  by calculation it is EUR 336.90." It is left out where the service cannot name
+  it for certain. It quotes the invoice, so keep it out of your logs.
 - `rules` is `"france"` when the French rules judged the document, `"peppol"`
   when OpenPeppol's did, and is left out of every other result. That includes
   an EXTENDED-CTC-FR invoice you did not ask `rules="france"` for: its
@@ -691,14 +722,15 @@ explanation a finding carries:
 
 ```python
 rule = NormAPI(language="de").explain_rule("br-de-15")
-# {"code": "BR-DE-15", "language": "de", "explanation": {"meaning": ..., "cause": ..., "fix": ..., "url": ...}}
+# {"code": "BR-DE-15", "language": "de", "explanation": {"meaning": ..., "cause": ..., "fix": ..., "url": ...,
+#                 "problem": ..., "correction": ...}}
 ```
 
 Case does not matter; the result spells the code as the rule set does. A French
 assert id names its rule: `client.explain_rule("BR-FR-05_BT-21")` answers with
 `code: "BR-FR-05"`, explained in French when the client was made with
-`language="fr"`. It returns `None` for a code no rule has — schema findings
-(`cvc-*`) carry no explanation.
+`language="fr"`. It returns `None` for a code no rule has. The codes of the XML
+schema (`cvc-*`) are no rules: only a finding carries their explanation.
 
 ## Errors
 

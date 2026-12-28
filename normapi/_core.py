@@ -20,6 +20,7 @@ import httpx
 
 from . import _verify
 from ._types import (
+    CheckReport,
     CustomerAllowance,
     CustomerMonth,
     CustomerPage,
@@ -125,6 +126,12 @@ def encode_query(pairs: List[Tuple[str, str]]) -> str:
         f"{quote_plus(value, safe='*').replace('~', '%7E')}"
         for key, value in pairs
     )
+
+
+def check_query(rules: Optional[str], pdf: Optional[str]) -> str:
+    """The query of a check: what a validation and its report are asked with alike."""
+    given = [("rules", rules), ("pdf", pdf)]
+    return with_query([(name, value) for name, value in given if value is not None])
 
 
 def with_query(pairs: List[Tuple[str, str]]) -> str:
@@ -422,13 +429,14 @@ class ClientCore:
         *,
         document_name: Optional[str],
         rules: Optional[str],
+        pdf: Optional[str],
         customer: CustomerArg,
         timeout: CallTimeout,
     ) -> Request:
         headers = self.headers("application/xml", customer)
         if document_name is not None:
             headers["X-Document-Name"] = document_name
-        search = with_query([] if rules is None else [("rules", rules)])
+        search = check_query(rules, pdf)
         return self._request("POST", f"/v1/validate{search}", headers, timeout, to_body(document))
 
     def read_validate(self, response: httpx.Response) -> ValidationResult:
@@ -441,6 +449,53 @@ class ClientCore:
                 "unexpected response shape from the validation service", response.status_code, ""
             )
         return result
+
+    # -- validate_report ----------------------------------------------------
+
+    def validate_report_request(
+        self,
+        document: Document,
+        *,
+        document_name: Optional[str],
+        rules: Optional[str],
+        pdf: Optional[str],
+        language: Optional[Language],
+        customer: CustomerArg,
+        timeout: CallTimeout,
+    ) -> Request:
+        headers = self.headers("application/xml", customer)
+        if document_name is not None:
+            # Half a surrogate pair cannot be encoded, and one must not cost the report.
+            printable = re.sub("[\ud800-\udfff]", "_", document_name)
+            headers["X-Document-Name"] = encode_uri_component(printable)
+        if language is not None:
+            headers["Accept-Language"] = language
+        return self._request(
+            "POST",
+            f"/v1/validate/report{check_query(rules, pdf)}",
+            headers,
+            timeout,
+            to_body(document),
+        )
+
+    def read_validate_report(self, response: httpx.Response) -> CheckReport:
+        if not is_ok(response):
+            raise error_for(response, json_or_none(response))
+        verdict = response.headers.get("X-Normapi-Acceptable")
+        content_type = response.headers.get("Content-Type", "")
+        if not content_type.startswith("application/pdf") or verdict not in (
+            "true",
+            "false",
+            "unchecked",
+        ):
+            raise NormapiError(
+                "unexpected response shape from the report service", response.status_code, ""
+            )
+        return {
+            "pdf": bytes(response.content),
+            "acceptable": None if verdict == "unchecked" else verdict == "true",
+            "rulesetVersion": response.headers.get("X-Normapi-Ruleset"),
+        }
 
     # -- parse --------------------------------------------------------------
 

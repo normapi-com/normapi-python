@@ -111,9 +111,7 @@ the payment date and whose BT-113 is the whole total (BR-FR-CO-09); ``final`` is
 # ---------------------------------------------------------------------------
 
 
-class Explanation(TypedDict):
-    """What a rule requires, why it typically fires, and how to fix it."""
-
+class _ExplanationRequired(TypedDict):
     meaning: str
     """What the rule actually requires, in ordinary language."""
     cause: str
@@ -122,6 +120,19 @@ class Explanation(TypedDict):
     """What to change to make it pass."""
     url: str
     """The page with the full explanation and an XML example (always https)."""
+
+
+class Explanation(_ExplanationRequired, total=False):
+    """What a rule requires, why it typically fires, and how to fix it."""
+
+    problem: str
+    """What is wrong with the invoice, in one sentence without a rule code.
+
+    For a reader who has never seen one: ``The amount due does not match the
+    invoice's other totals.`` Left out by a deployment from before December 2026.
+    """
+    correction: str
+    """What a correct invoice says instead, for the same reader."""
 
 
 class _FindingRequired(TypedDict):
@@ -171,6 +182,24 @@ class Finding(_FindingRequired, total=False):
     code ``explain_rule`` takes. Absent from every other result, where the rule
     is the ``code``.
     """
+    inThisInvoice: str
+    """What this very invoice says, in the language asked for.
+
+    ``This invoice says EUR 999.99; by calculation it is EUR 336.90.`` Left out
+    where the service cannot name it for certain. It quotes the invoice, so
+    treat it like one: it does not belong in a log.
+    """
+
+
+class CheckReport(TypedDict):
+    """The check as a PDF: what ``validate_report`` returns."""
+
+    pdf: bytes
+    """The PDF. It holds the invoice's number, names and amounts."""
+    acceptable: Optional[bool]
+    """The verdict; ``None`` when no rules judged the document, or it is no readable XML."""
+    rulesetVersion: Optional[str]
+    """The rule set release that produced this verdict, e.g. ``v2026-08-31``."""
 
 
 class RefusedFinding(Finding):

@@ -9,8 +9,8 @@ against the official rule sets, over HTTP. ``httpx`` is the only dependency.
 ...     print(result["acceptable"])  # doctest: +SKIP
 
 ``NormAPI`` blocks; ``AsyncNormAPI`` is the same for asyncio. ``validate``,
-``parse``, ``explain_rule``, ``generate_invoice`` and ``generate_invoice_pdf``
-are one-shot functions against the public service.
+``validate_report``, ``parse``, ``explain_rule``, ``generate_invoice`` and
+``generate_invoice_pdf`` are one-shot functions against the public service.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from ._types import (
     AttachmentInput,
     AttributeInput,
     CardInput,
+    CheckReport,
     ClassificationInput,
     ContactInput,
     CustomerAllowance,
@@ -107,9 +108,16 @@ from .errors import (
     RateLimitError,
     ValidatorBusyError,
 )
-from .functions import explain_rule, generate_invoice, generate_invoice_pdf, parse, validate
+from .functions import (
+    explain_rule,
+    generate_invoice,
+    generate_invoice_pdf,
+    parse,
+    validate,
+    validate_report,
+)
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 
 __all__ = [
     "AccountInput",
@@ -120,6 +128,7 @@ __all__ = [
     "AttachmentInput",
     "AttributeInput",
     "CardInput",
+    "CheckReport",
     "ClassificationInput",
     "ContactInput",
     "CustomerAllowance",
@@ -206,4 +215,5 @@ __all__ = [
     "generate_invoice_pdf",
     "parse",
     "validate",
+    "validate_report",
 ]
